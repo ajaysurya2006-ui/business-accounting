@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Business Accounting</title>
+<style>
+:root{--blue:#174ea6;--bg:#f3f6fb;--ink:#182230;--green:#137333;--red:#b3261e}
+*{box-sizing:border-box}body{font-family:Arial,"Noto Sans Devanagari",sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+header{background:var(--blue);color:white;padding:18px 15px}header h1{font-size:21px;margin:0 0 5px}header p{margin:0;font-size:13px}
+main{max-width:1000px;margin:auto;padding:12px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.card{background:white;border-radius:10px;padding:13px;box-shadow:0 1px 4px #0001}.card small{display:block;color:#667085;margin-bottom:7px}.amount{font-size:19px;font-weight:bold}
+form{background:white;padding:14px;border-radius:10px;box-shadow:0 1px 4px #0001;margin:12px 0}
+h2{font-size:17px;margin:0 0 12px}label{display:block;font-size:13px;margin:9px 0 5px}
+input,select,button{font:inherit;padding:11px;border:1px solid #c8d0dc;border-radius:7px;width:100%;background:white}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+button{background:var(--blue);color:white;border:0;font-weight:bold;margin-top:12px;cursor:pointer}
+button.secondary{background:#e8eef8;color:var(--blue)}.toolbar{display:flex;gap:8px}.toolbar button{flex:1}
+table{border-collapse:collapse;width:100%;background:white;font-size:13px}th,td{padding:9px 6px;border-bottom:1px solid #e5e9f0;text-align:left}th{background:#eef3fb}
+.tablewrap{overflow:auto;border-radius:8px}.in{color:var(--green);font-weight:bold}.out{color:var(--red);font-weight:bold}
+.note{font-size:12px;color:#667085;line-height:1.5}
+@media(max-width:600px){.cards{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.amount{font-size:16px}table{min-width:650px}}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#174ea6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.error));
+}
+</script>
+</head>
+<body>
+<header><h1>My Business Accounting</h1><p>Party-wise • Purchase • Sale • Payment In/Out • Profit</p></header>
+<main>
+<div class="cards">
+<div class="card"><small>कुल बिक्री (Sale)</small><div class="amount" id="sales">₹0</div></div>
+<div class="card"><small>कुल खरीद (Purchase)</small><div class="amount" id="purchase">₹0</div></div>
+<div class="card"><small>अभी का Cash Balance</small><div class="amount" id="balance">₹0</div></div>
+<div class="card"><small>ग्राहकों से लेना बाकी</small><div class="amount" id="receivable">₹0</div></div>
+<div class="card"><small>Supplier को देना बाकी</small><div class="amount" id="payable">₹0</div></div>
+<div class="card"><small>Sales - Purchase (मोटा अंतर)</small><div class="amount" id="margin">₹0</div></div>
+</div>
+<form id="entryForm">
+<h2>नई Entry डालें</h2>
+<div class="grid">
+<div><label>तारीख</label><input type="date" id="date" required></div>
+<div><label>Party / Site का नाम</label><input id="party" placeholder="जैसे Sharma Builder - Site 402" required></div>
+<div><label>Entry का प्रकार</label><select id="type"><option value="sale">Sale / ग्राहक को बिल</option><option value="purchase">Purchase / Supplier से माल</option><option value="in">Payment In / पैसा आया</option><option value="out">Payment Out / पैसा दिया</option><option value="expense">Expense / खर्च</option><option value="advance">Customer Advance / एडवांस मिला</option></select></div>
+<div><label>रकम (₹)</label><input type="number" id="amount" min="0.01" step="0.01" placeholder="रकम" required></div>
+<div><label>माल / काम / विवरण</label><input id="details" placeholder="जैसे Aluminium 40,000"></div>
+<div><label>किस Supplier / Party से जुड़ा?</label><input id="linked" placeholder="जैसे Narayan Aluminium (वैकल्पिक)"></div>
+</div>
+<button type="submit">Entry Save करें</button>
+<p class="note">इस HTML फाइल में डेटा आपके इसी फोन/ब्राउज़र में सेव होता है। ब्राउज़र का डेटा साफ करने पर रिकॉर्ड मिट सकते हैं। समय-समय पर CSV Export कर लें।</p>
+</form>
+<div class="toolbar"><button class="secondary" id="export">CSV Export / Excel में खोलें</button><button class="secondary" id="clear">सारा डेटा मिटाएँ</button></div>
+<form>
+<h2>Party-wise हिसाब</h2>
+<label>Party नाम खोजें</label><input id="filter" placeholder="Party का नाम लिखें">
+<p class="note">नीचे हर entry दिखेगी। Sale और Purchase बिल बनाते हैं; Payment In/Out से बकाया और Cash Balance अपडेट होता है। Profit यहाँ केवल Sale minus Purchase का शुरुआती अंतर है—सभी खर्च/मजदूरी जोड़कर सही नेट Profit अलग से निकालना होगा।</p>
+</form>
+<div class="tablewrap"><table><thead><tr><th>तारीख</th><th>Party / Site</th><th>Type</th><th>विवरण</th><th>Linked Party</th><th>Amount</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let entries=[];try{entries=JSON.parse(localStorage.getItem('bizaccounting_entries')||'[]')}catch(e){}
+$('date').value=new Date().toISOString().slice(0,10);
+const labels={sale:'Sale',purchase:'Purchase',in:'Payment In',out:'Payment Out',expense:'Expense',advance:'Advance In'};
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function save(){localStorage.setItem('bizaccounting_entries',JSON.stringify(entries));render()}
+function render(){
+ let sales=0,purchases=0,balance=0,rec=0,pay=0;
+ entries.forEach(e=>{let a=+e.amount;
+ if(e.type==='sale'){sales+=a;rec+=a;balance+=a}
+ if(e.type==='purchase'){purchases+=a;pay+=a;balance-=a}
+ if(e.type==='in'||e.type==='advance'){balance+=a;rec-=a}
+ if(e.type==='out'){balance-=a;pay-=a}
+ if(e.type==='expense')balance-=a;
+ });
+ $('sales').textContent=money(sales);$('purchase').textContent=money(purchases);
+ $('balance').textContent=money(balance);$('receivable').textContent=money(Math.max(0,rec));
+ $('payable').textContent=money(Math.max(0,pay));$('margin').textContent=money(sales-purchases);
+ let f=$('filter').value.toLowerCase();
+ $('rows').innerHTML=entries.filter(e=>(e.party+' '+e.linked+' '+e.details).toLowerCase().includes(f)).slice().reverse().map(e=>
+ `<tr><td>${e.date}</td><td>${esc(e.party)}</td><td>${labels[e.type]}</td><td>${esc(e.details)}</td><td>${esc(e.linked)}</td><td class="${['sale','in','advance'].includes(e.type)?'in':'out'}">${money(e.amount)}</td><td><button style="width:auto;padding:5px 8px;margin:0;background:#b3261e" onclick="delEntry('${e.id}')">Delete</button></td></tr>`).join('');
+}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.delEntry=id=>{if(confirm('यह entry मिटाएँ?')){entries=entries.filter(e=>e.id!==id);save()}};
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();entries.push({id:String(Date.now()),date:$('date').value,party:$('party').value.trim(),type:$('type').value,amount:+$('amount').value,details:$('details').value.trim(),linked:$('linked').value.trim()});save();$('amount').value='';$('details').value='';});
+$('filter').addEventListener('input',render);
+$('export').onclick=()=>{let data=[['Date','Party/Site','Type','Amount','Details','Linked Party'],...entries.map(e=>[e.date,e.party,labels[e.type],e.amount,e.details,e.linked])];let csv=data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='business-accounting.csv';a.click();URL.revokeObjectURL(a.href)};
+$('clear').onclick=()=>{if(confirm('सभी accounting entries हमेशा के लिए मिटाएँ?')){entries=[];save()}};
+render();
+</script>
+</body></html>
